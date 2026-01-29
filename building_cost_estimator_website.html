@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Building Budget Spreadsheet</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 30px;
+    }
+    h1 { text-align: center; margin-bottom: 5px; }
+    p { text-align: center; color: #555; margin-bottom: 25px; }
+    table { width: 100%; border-collapse: collapse; background: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: center; }
+    th { background: #1f2937; color: white; }
+    td input { width: 100%; border: none; text-align: center; font-size: 14px; }
+    td input:focus { outline: none; background: #f9fafb; }
+    .controls { margin: 20px 0; display: flex; gap: 15px; justify-content: center; }
+    button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+    .add { background: #2563eb; color: white; }
+    .add:hover { background: #1e40af; }
+    .remove { background: #ef4444; color: white; }
+    .remove:hover { background: #b91c1c; }
+    .total { margin-top: 25px; font-size: 22px; text-align: right; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>Building Proposal Budget Sheet</h1>
+<p>Spreadsheet-style construction cost estimator</p>
+
+<div class="controls">
+  <button class="add" onclick="addRow()">+ Add Budget Item</button>
+  <button onclick="saveBudget()">💾 Save</button>
+  <button onclick="loadBudget()">📂 Load</button>
+  <button onclick="clearBudget()">🗑️ Clear</button>
+</div>
+
+<table id="budgetTable">
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th>Description</th>
+      <th>Quantity</th>
+      <th>Unit Cost ($)</th>
+      <th>Total ($)</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><input value="Materials"></td>
+      <td><input value="Concrete"></td>
+      <td><input type="number" value="100"></td>
+      <td><input type="number" value="120"></td>
+      <td class="rowTotal">0.00</td>
+      <td><button class="remove" onclick="removeRow(this)">Remove</button></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="total">
+  Grand Total: $<span id="grandTotal">0.00</span>
+</div>
+
+<script>
+const STORAGE_KEY = 'building_budget_data';
+
+function format(value) {
+  return Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calculateTotals() {
+  let grandTotal = 0;
+  const rows = document.querySelectorAll('#budgetTable tbody tr');
+  rows.forEach(row => {
+    const qty = Number(row.cells[2].querySelector('input').value) || 0;
+    const unitCost = Number(row.cells[3].querySelector('input').value) || 0;
+    const total = qty * unitCost;
+    row.querySelector('.rowTotal').textContent = format(total);
+    grandTotal += total;
+  });
+  document.getElementById('grandTotal').textContent = format(grandTotal);
+}
+
+function addRow(data = {}) {
+  const table = document.querySelector('#budgetTable tbody');
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td><input value="${data.category || ''}" placeholder="Labor / Materials / Systems"></td>
+    <td><input value="${data.description || ''}" placeholder="Description"></td>
+    <td><input type="number" value="${data.quantity || 0}"></td>
+    <td><input type="number" value="${data.unitCost || 0}"></td>
+    <td class="rowTotal">0.00</td>
+    <td><button class="remove" onclick="removeRow(this)">Remove</button></td>
+  `;
+  table.appendChild(row);
+  attachListeners();
+  calculateTotals();
+}
+
+function removeRow(button) {
+  const row = button.closest('tr');
+  row.remove();
+  calculateTotals();
+}
+
+function attachListeners() {
+  const inputs = document.querySelectorAll('#budgetTable input');
+  inputs.forEach(input => input.oninput = calculateTotals);
+}
+
+function saveBudget() {
+  const rows = document.querySelectorAll('#budgetTable tbody tr');
+  const data = [];
+  rows.forEach(row => {
+    data.push({
+      category: row.cells[0].querySelector('input').value,
+      description: row.cells[1].querySelector('input').value,
+      quantity: row.cells[2].querySelector('input').value,
+      unitCost: row.cells[3].querySelector('input').value
+    });
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  alert('Budget saved successfully.');
+}
+
+function loadBudget() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) { alert('No saved budget found.'); return; }
+  const data = JSON.parse(saved);
+  const table = document.querySelector('#budgetTable tbody');
+  table.innerHTML = '';
+  data.forEach(item => addRow(item));
+  calculateTotals();
+}
+
+function clearBudget() {
+  if (!confirm('Are you sure you want to clear the entire budget?')) return;
+  document.querySelector('#budgetTable tbody').innerHTML = '';
+  calculateTotals();
+}
+
+attachListeners();
+calculateTotals();
+</script>
+
+</body>
+</html>
